@@ -721,7 +721,24 @@ impl Artifact {
             return Ok(()); // already done
         }
 
-        let finished_function_extents = self.finished_function_extents();
+        let finished_function_extents = self
+            .allocated
+            .as_ref()
+            .expect("It must be allocated")
+            .finished_functions
+            .values()
+            .copied()
+            .zip(
+                self.allocated
+                    .as_ref()
+                    .expect("It must be allocated")
+                    .finished_function_lengths
+                    .values()
+                    .copied(),
+            )
+            .map(|(ptr, length)| FunctionExtent { ptr, length })
+            .collect::<PrimaryMap<LocalFunctionIndex, _>>()
+            .into_boxed_slice();
 
         let frame_info_registration = &mut self
             .allocated
@@ -768,25 +785,36 @@ impl Artifact {
             .finished_functions
     }
 
-    /// Returns function extents for external processing, e.g., debugging & profiling
-    pub fn finished_function_extents(&self) -> BoxedSlice<LocalFunctionIndex, FunctionExtent> {
-        self.allocated
-            .as_ref()
-            .expect("It must be allocated")
-            .finished_functions
-            .values()
-            .copied()
-            .zip(
-                self.allocated
-                    .as_ref()
-                    .expect("It must be allocated")
-                    .finished_function_lengths
-                    .values()
-                    .copied(),
-            )
-            .map(|(ptr, length)| FunctionExtent { ptr, length })
-            .collect::<PrimaryMap<LocalFunctionIndex, _>>()
-            .into_boxed_slice()
+    /// Returns the start address and byte length of each locally-defined
+    /// function body in this artifact.
+    ///
+    /// Returns `None` for cross-compiled artifacts (where the artifact has not
+    /// been allocated into the host process).
+    ///
+    /// # Security
+    ///
+    /// The returned addresses are host-process pointers. They are not stable
+    /// across runs and must not be forwarded to untrusted parties, as they
+    /// reveal ASLR layout information.
+    pub fn finished_function_extents(
+        &self,
+    ) -> Option<Vec<(LocalFunctionIndex, FunctionExtent)>> {
+        let allocated = self.allocated.as_ref()?;
+        assert_eq!(
+            allocated.finished_functions.len(),
+            allocated.finished_function_lengths.len(),
+            "finished_functions and finished_function_lengths must have equal length"
+        );
+        Some(
+            allocated
+                .finished_functions
+                .iter()
+                .map(|(index, &ptr)| {
+                    let length = allocated.finished_function_lengths[index];
+                    (index, FunctionExtent { ptr, length })
+                })
+                .collect(),
+        )
     }
 
     /// Returns the function call trampolines allocated in memory of this
