@@ -6,3 +6,4 @@
 apk update
 apk add bash make curl cmake ninja clang21 zstd-static llvm21-dev clang21-static llvm21-static ncurses-static zlib-static tar libxml2-static
 ln -s /usr/bin/llvm-config-21 /usr/bin/llvm-config
+ln -sf /usr/bin/clang-21 /usr/bin/cc
