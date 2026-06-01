@@ -219,17 +219,6 @@ impl Module {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    /// Extracts all local function locations for external usage
-    /// 3 parameters are: local function index, starting address, function length
-    pub fn local_function_infos(&self) -> Vec<(u32, usize, usize)> {
-        self.artifact
-            .finished_function_extents()
-            .into_iter()
-            .map(|(index, extent)| (index.as_u32(), extent.ptr.0 as usize, extent.length))
-            .collect()
-    }
-
     pub(crate) fn name(&self) -> Option<&str> {
         self.info().name.as_deref()
     }
@@ -281,6 +270,23 @@ impl crate::Module {
         match self.0 {
             BackendModule::Sys(ref mut s) => s,
             _ => panic!("Not a `sys` module!"),
+        }
+    }
+
+    /// Returns the compiled [`Artifact`] backing this module, or `None` if this
+    /// is not a `sys`-backend module.
+    ///
+    /// # Security
+    ///
+    /// The artifact exposes host-process memory addresses (e.g. via
+    /// [`Artifact::finished_function_extents`]). These are not stable across
+    /// runs and must not be forwarded to untrusted parties, as they reveal
+    /// ASLR layout information.
+    pub fn sys_artifact(&self) -> Option<&Artifact> {
+        match self.0 {
+            BackendModule::Sys(ref s) => Some(&s.artifact),
+            #[allow(unreachable_patterns)]
+            _ => None,
         }
     }
 }
