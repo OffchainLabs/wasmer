@@ -560,38 +560,6 @@ pub unsafe extern "C" fn wasmer_vm_elem_drop(vmctx: *mut VMContext, elem_index: 
 ///
 /// `vmctx` must be dereferenceable.
 #[unsafe(no_mangle)]
-#[cfg(any(target_arch = "riscv32", target_arch = "riscv64"))]
-pub unsafe extern "C" fn wasmer_vm_memory32_copy(
-    vmctx: *mut VMContext,
-    memory_index: u32,
-    dst: u64,
-    src: u64,
-    len: u64,
-) {
-    // On RISC-V, LLVM omits `trunc` from i64 to i32, so we accept u64 and truncate ourselves.
-    let dst = dst as u32;
-    let src = src as u32;
-    let len = len as u32;
-
-    unsafe {
-        let result = {
-            let memory_index = LocalMemoryIndex::from_u32(memory_index);
-            let instance = (*vmctx).instance();
-            instance.local_memory_copy(memory_index, dst, src, len)
-        };
-        if let Err(trap) = result {
-            raise_lib_trap(trap);
-        }
-    }
-}
-
-/// Implementation of `memory.copy` for locally defined memories.
-///
-/// # Safety
-///
-/// `vmctx` must be dereferenceable.
-#[unsafe(no_mangle)]
-#[cfg(not(any(target_arch = "riscv32", target_arch = "riscv64")))]
 pub unsafe extern "C" fn wasmer_vm_memory32_copy(
     vmctx: *mut VMContext,
     memory_index: u32,
@@ -617,38 +585,6 @@ pub unsafe extern "C" fn wasmer_vm_memory32_copy(
 ///
 /// `vmctx` must be dereferenceable.
 #[unsafe(no_mangle)]
-#[cfg(any(target_arch = "riscv32", target_arch = "riscv64"))]
-pub unsafe extern "C" fn wasmer_vm_imported_memory32_copy(
-    vmctx: *mut VMContext,
-    memory_index: u32,
-    dst: u64,
-    src: u64,
-    len: u64,
-) {
-    // On RISC-V, LLVM omits `trunc` from i64 to i32, so we accept u64 and truncate ourselves.
-    let dst = dst as u32;
-    let src = src as u32;
-    let len = len as u32;
-
-    unsafe {
-        let result = {
-            let memory_index = MemoryIndex::from_u32(memory_index);
-            let instance = (*vmctx).instance();
-            instance.imported_memory_copy(memory_index, dst, src, len)
-        };
-        if let Err(trap) = result {
-            raise_lib_trap(trap);
-        }
-    }
-}
-
-/// Implementation of `memory.copy` for imported memories.
-///
-/// # Safety
-///
-/// `vmctx` must be dereferenceable.
-#[unsafe(no_mangle)]
-#[cfg(not(any(target_arch = "riscv32", target_arch = "riscv64")))]
 pub unsafe extern "C" fn wasmer_vm_imported_memory32_copy(
     vmctx: *mut VMContext,
     memory_index: u32,

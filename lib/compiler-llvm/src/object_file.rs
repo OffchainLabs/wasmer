@@ -841,7 +841,7 @@ where
                     object::macho::ARM64_RELOC_ADDEND => RelocationKind::MachoArm64RelocAddend,
                     _ => {
                         return Err(CompileError::Codegen(format!(
-                            "unknown relocation 1 {reloc:?}",
+                            "unknown relocation {reloc:?}",
                         )));
                     }
                 },
@@ -866,14 +866,13 @@ where
                     object::macho::X86_64_RELOC_TLV => RelocationKind::MachoX86_64RelocTlv,
                     _ => {
                         return Err(CompileError::Codegen(format!(
-                            "unknown relocation 2 {reloc:?}"
+                            "unknown relocation {reloc:?}"
                         )));
                     }
                 },
                 _ => {
                     return Err(CompileError::Codegen(format!(
-                        "unknown relocation 3 {reloc:?}, arch: {:?}",
-                        obj.architecture(),
+                        "unknown relocation {reloc:?}",
                     )));
                 }
             };
