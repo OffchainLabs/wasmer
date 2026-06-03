@@ -382,7 +382,6 @@ impl Drop for StorePtrWrapper {
         let id = self.as_mut().objects_mut().id();
         STORE_CONTEXT_STACK.with(|cell| {
             let mut stack = cell.borrow_mut();
-            let ids: Vec<_> = stack.iter().map(|s| (s.id, s.borrow_count)).collect();
             let top = stack
                 .last_mut()
                 .expect("No store context installed on this thread");
