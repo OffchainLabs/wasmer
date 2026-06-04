@@ -244,36 +244,6 @@ pub enum LibCall {
     Gtdf2,
 
     // --- SP1 required libcalls, not yet in the upstream ---
-    /// __divdi3
-    Divdi3,
-
-    /// __divsi3
-    Divsi3,
-
-    /// __moddi3
-    Moddi3,
-
-    /// __modsi3
-    Modsi3,
-
-    /// __muldi3
-    Muldi3,
-
-    /// __mulsi3
-    Mulsi3,
-
-    /// __udivdi3
-    Udivdi3,
-
-    /// __udivsi3
-    Udivsi3,
-
-    /// __umoddi3
-    Umoddi3,
-
-    /// __umodsi3
-    Umodsi3,
-
     /// memset
     Memset,
 
@@ -379,16 +349,6 @@ impl LibCall {
             Self::Gtsf2 => "__gtsf2",
             Self::Gtdf2 => "__gtdf2",
             // --- SP1 required libcalls, not yet in the upstream ---
-            Self::Divdi3 => "__divdi3",
-            Self::Divsi3 => "__divsi3",
-            Self::Moddi3 => "__moddi3",
-            Self::Modsi3 => "__modsi3",
-            Self::Muldi3 => "__muldi3",
-            Self::Mulsi3 => "__mulsi3",
-            Self::Udivdi3 => "__udivdi3",
-            Self::Udivsi3 => "__udivsi3",
-            Self::Umoddi3 => "__umoddi3",
-            Self::Umodsi3 => "__umodsi3",
             Self::Memset => "memset",
             Self::Sqrt => "sqrt",
         }
