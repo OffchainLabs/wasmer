@@ -24,21 +24,7 @@ impl DummyUnwindRegistry {
         Ok(())
     }
 
-    pub(crate) fn register_compact_unwind(
-        &mut self,
-        _compact_unwind: Option<&[u8]>,
-        _eh_personality_addr_in_got: Option<usize>,
-    ) -> Result<(), String> {
-        // Do nothing
-        Ok(())
-    }
-
-    /// Publishes all registered functions.
-    pub fn publish(&mut self, _eh_frame: Option<&[u8]>) -> Result<(), String> {
-        // Do nothing
-        Ok(())
-    }
-
+    /// Publishes EH frame unwind information. No-op on platforms without unwind support.
     pub fn publish_eh_frame(&mut self, _eh_frame: Option<&[u8]>) -> Result<(), String> {
         // Do nothing
         Ok(())

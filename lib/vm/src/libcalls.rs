@@ -1057,16 +1057,6 @@ pub fn function_pointer(libcall: LibCall) -> usize {
         | LibCall::Gtsf2
         | LibCall::Gtdf2
         // SP1 required, not yet in upstream
-        | LibCall::Divdi3
-        | LibCall::Divsi3
-        | LibCall::Moddi3
-        | LibCall::Modsi3
-        | LibCall::Muldi3
-        | LibCall::Mulsi3
-        | LibCall::Udivdi3
-        | LibCall::Udivsi3
-        | LibCall::Umoddi3
-        | LibCall::Umodsi3
         | LibCall::Memset
         | LibCall::Sqrt) => {
             #[cfg(target_arch = "wasm32")]
@@ -1117,16 +1107,6 @@ pub fn function_pointer(libcall: LibCall) -> usize {
                 LibCall::Gtdf2 => __gtdf2 as *const () as usize,
 
                 // SP1 required, not yet in upstream
-                LibCall::Divdi3 => __divdi3 as *const () as usize,
-                LibCall::Divsi3 => __divsi3 as *const () as usize,
-                LibCall::Moddi3 => __moddi3 as *const () as usize,
-                LibCall::Modsi3 => __modsi3 as *const () as usize,
-                LibCall::Muldi3 => __muldi3 as *const () as usize,
-                LibCall::Mulsi3 => wasmer_vm__mulsi3 as *const () as usize,
-                LibCall::Udivdi3 => __udivdi3 as *const () as usize,
-                LibCall::Udivsi3 => __udivsi3 as *const () as usize,
-                LibCall::Umoddi3 => __umoddi3 as *const () as usize,
-                LibCall::Umodsi3 => __umodsi3 as *const () as usize,
                 LibCall::Memset => memset as *const () as usize,
                 LibCall::Sqrt => sqrt as *const () as usize,
                 _ => unreachable!(),
@@ -1192,15 +1172,6 @@ unsafe extern "C" {
     fn __gtdf2(a: f64, b: f64) -> i32;
 
     // --- SP1 required, not yet in upstream ---
-    fn __divdi3();
-    fn __divsi3();
-    fn __moddi3();
-    fn __modsi3();
-    fn __muldi3();
-    fn __udivdi3();
-    fn __udivsi3();
-    fn __umoddi3();
-    fn __umodsi3();
     fn memset();
     fn sqrt();
 }

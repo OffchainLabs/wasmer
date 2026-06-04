@@ -215,7 +215,7 @@ fn apply_relocation(
 
             let delta = delta as i64;
             assert!(
-                ((-1i64 << 32)..(1i64 << 32)).contains(&delta),
+                ((-1 << 32)..(1 << 32)).contains(&delta),
                 "can't generate page-relative relocation with ±4GB `adrp` instruction"
             );
 
