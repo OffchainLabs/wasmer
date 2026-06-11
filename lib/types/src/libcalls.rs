@@ -32,6 +32,7 @@ pub enum LibCall {
 
     /// nearest.f64
     NearestF64,
+
     /// trunc.f32
     TruncF32,
 
