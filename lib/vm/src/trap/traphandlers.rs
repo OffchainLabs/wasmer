@@ -8,8 +8,6 @@
 
 use super::trap::UnwindReason;
 use crate::Trap;
-#[cfg(all(unix, feature = "experimental-host-interrupt"))]
-use crate::interrupt_registry;
 use backtrace::Backtrace;
 use bytesize::ByteSize;
 use core::ptr::{read, read_unaligned};
