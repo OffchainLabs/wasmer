@@ -1069,10 +1069,7 @@ pub fn function_pointer(libcall: LibCall) -> usize {
         | LibCall::Lesf2
         | LibCall::Ledf2
         | LibCall::Gtsf2
-        | LibCall::Gtdf2
-        // SP1 required, not yet in upstream
-        | LibCall::Memset
-        | LibCall::Sqrt) => {
+        | LibCall::Gtdf2) => {
             #[cfg(target_arch = "wasm32")]
             unreachable!("soft-float libcalls are not reachable on wasm32");
             #[cfg(not(target_arch = "wasm32"))]
@@ -1119,10 +1116,6 @@ pub fn function_pointer(libcall: LibCall) -> usize {
                 LibCall::Ledf2 => __ledf2 as *const () as usize,
                 LibCall::Gtsf2 => __gtsf2 as *const () as usize,
                 LibCall::Gtdf2 => __gtdf2 as *const () as usize,
-
-                // SP1 required, not yet in upstream
-                LibCall::Memset => memset as *const () as usize,
-                LibCall::Sqrt => sqrt as *const () as usize,
                 _ => unreachable!(),
             }
         }
