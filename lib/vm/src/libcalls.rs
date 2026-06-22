@@ -1177,8 +1177,4 @@ unsafe extern "C" {
     fn __ledf2(a: f64, b: f64) -> i32;
     fn __gtsf2(a: f32, b: f32) -> i32;
     fn __gtdf2(a: f64, b: f64) -> i32;
-
-    // --- SP1 required, not yet in upstream ---
-    fn memset();
-    fn sqrt();
 }
