@@ -100,6 +100,18 @@ pub extern "C" fn wasmer_vm_f32_nearest(x: f32) -> f32 {
     }
 }
 
+/// Implementation of f32.sqrt
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmer_vm_f32_sqrt(x: f32) -> f32 {
+    x.sqrt()
+}
+
+/// Implementation of f64.sqrt
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmer_vm_f64_sqrt(x: f64) -> f64 {
+    x.sqrt()
+}
+
 /// Implementation of f64.ceil
 #[unsafe(no_mangle)]
 pub extern "C" fn wasmer_vm_f64_ceil(x: f64) -> f64 {
@@ -964,6 +976,8 @@ pub fn function_pointer(libcall: LibCall) -> usize {
         LibCall::FloorF64 => wasmer_vm_f64_floor as *const () as usize,
         LibCall::NearestF32 => wasmer_vm_f32_nearest as *const () as usize,
         LibCall::NearestF64 => wasmer_vm_f64_nearest as *const () as usize,
+        LibCall::SqrtF32 => wasmer_vm_f32_sqrt as *const () as usize,
+        LibCall::SqrtF64 => wasmer_vm_f64_sqrt as *const () as usize,
         LibCall::TruncF32 => wasmer_vm_f32_trunc as *const () as usize,
         LibCall::TruncF64 => wasmer_vm_f64_trunc as *const () as usize,
         LibCall::Memory32Size => wasmer_vm_memory32_size as *const () as usize,
@@ -1055,10 +1069,7 @@ pub fn function_pointer(libcall: LibCall) -> usize {
         | LibCall::Lesf2
         | LibCall::Ledf2
         | LibCall::Gtsf2
-        | LibCall::Gtdf2
-        // SP1 required, not yet in upstream
-        | LibCall::Memset
-        | LibCall::Sqrt) => {
+        | LibCall::Gtdf2) => {
             #[cfg(target_arch = "wasm32")]
             unreachable!("soft-float libcalls are not reachable on wasm32");
             #[cfg(not(target_arch = "wasm32"))]
@@ -1105,10 +1116,6 @@ pub fn function_pointer(libcall: LibCall) -> usize {
                 LibCall::Ledf2 => __ledf2 as *const () as usize,
                 LibCall::Gtsf2 => __gtsf2 as *const () as usize,
                 LibCall::Gtdf2 => __gtdf2 as *const () as usize,
-
-                // SP1 required, not yet in upstream
-                LibCall::Memset => memset as *const () as usize,
-                LibCall::Sqrt => sqrt as *const () as usize,
                 _ => unreachable!(),
             }
         }
@@ -1170,8 +1177,4 @@ unsafe extern "C" {
     fn __ledf2(a: f64, b: f64) -> i32;
     fn __gtsf2(a: f32, b: f32) -> i32;
     fn __gtdf2(a: f64, b: f64) -> i32;
-
-    // --- SP1 required, not yet in upstream ---
-    fn memset();
-    fn sqrt();
 }

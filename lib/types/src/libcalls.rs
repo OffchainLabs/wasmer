@@ -243,12 +243,12 @@ pub enum LibCall {
     /// __gtdf2
     Gtdf2,
 
-    // --- SP1 required libcalls, not yet in the upstream ---
-    /// memset
-    Memset,
+    // TODO: move earlier during a artifact format version bump
+    /// sqrt.f32
+    SqrtF32,
 
-    /// sqrt
-    Sqrt,
+    /// sqrt.f64
+    SqrtF64,
 }
 
 impl LibCall {
@@ -261,6 +261,8 @@ impl LibCall {
             Self::FloorF64 => "wasmer_vm_f64_floor",
             Self::NearestF32 => "wasmer_vm_f32_nearest",
             Self::NearestF64 => "wasmer_vm_f64_nearest",
+            Self::SqrtF32 => "wasmer_vm_f32_sqrt",
+            Self::SqrtF64 => "wasmer_vm_f64_sqrt",
             Self::TruncF32 => "wasmer_vm_f32_trunc",
             Self::TruncF64 => "wasmer_vm_f64_trunc",
             Self::Memory32Size => "wasmer_vm_memory32_size",
@@ -348,9 +350,6 @@ impl LibCall {
             Self::Ledf2 => "__ledf2",
             Self::Gtsf2 => "__gtsf2",
             Self::Gtdf2 => "__gtdf2",
-            // --- SP1 required libcalls, not yet in the upstream ---
-            Self::Memset => "memset",
-            Self::Sqrt => "sqrt",
         }
     }
 }
