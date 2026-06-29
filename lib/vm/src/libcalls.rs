@@ -1122,13 +1122,6 @@ pub fn function_pointer(libcall: LibCall) -> usize {
     }
 }
 
-/// This is simply __mulsi3 but for some reasons, 64-bit environment does
-/// not provide it by default. Hence we are implementing it in rust.
-#[unsafe(no_mangle)]
-pub extern "C" fn wasmer_vm__mulsi3(a: i32, b: i32) -> i32 {
-    a.wrapping_mul(b)
-}
-
 // Soft-float arithmetic routines. Provided by compiler-rt / libgcc on all non-wasm targets.
 #[cfg(not(target_arch = "wasm32"))]
 unsafe extern "C" {
