@@ -33,6 +33,8 @@ mod obj;
 pub use obj::*;
 
 use crate::{AsEngineRef, BackendEngine, Engine, EngineRef};
+#[cfg(feature = "sys")]
+pub use context::CoroutineStoreGuard;
 pub(crate) use context::*;
 pub(crate) use inner::*;
 use wasmer_types::StoreId;
@@ -132,26 +134,6 @@ impl Store {
         self.inner.store.engine_mut()
     }
 
-    #[cfg(feature = "sys")]
-    #[inline]
-    /// Cleaning current store context, see StoreContext::force_clean
-    /// for details
-    pub fn force_clean(&mut self) {
-        unsafe {
-            StoreContext::force_clean(self.id());
-        }
-    }
-
-    #[cfg(feature = "sys")]
-    #[inline]
-    /// Re-create current store context, see StoreContext::force_create
-    /// for details
-    pub fn force_create(&mut self) {
-        unsafe {
-            StoreContext::force_create(self.as_store_mut().inner as *mut _);
-        }
-    }
-
     /// Checks whether two stores are identical. A store is considered
     /// equal to another store if both have the same engine.
     pub fn same(a: &Self, b: &Self) -> bool {
@@ -161,6 +143,22 @@ impl Store {
     /// Returns the ID of this store
     pub fn id(&self) -> StoreId {
         self.inner.objects.id()
+    }
+
+    /// Installs this store's context for the duration of a coroutine resume.
+    /// The guard removes the context when dropped; hold it for exactly the
+    /// duration of the resume() call.
+    ///
+    /// # Panics
+    /// Panics if the store is anywhere on the current thread's context stack
+    /// (active or suspended).
+    ///
+    /// # Safety
+    /// Exactly one `StorePtrWrapper` derived from this store must be alive on
+    /// the suspended coroutine's stack for the duration of the guard.
+    #[cfg(feature = "sys")]
+    pub unsafe fn coroutine_store_guard(&mut self) -> CoroutineStoreGuard<'_> {
+        unsafe { CoroutineStoreGuard::new(self.inner.as_mut()) }
     }
 
     #[cfg(feature = "experimental-async")]
