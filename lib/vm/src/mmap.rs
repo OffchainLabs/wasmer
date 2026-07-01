@@ -5,6 +5,8 @@
 //! of memory.
 
 use more_asserts::assert_le;
+#[cfg(feature = "baremetal")]
+use std::alloc::{Layout, alloc, dealloc};
 use std::io;
 use std::ptr;
 use std::slice;
@@ -20,7 +22,7 @@ pub struct Mmap {
     ptr: usize,
     total_size: usize,
     accessible_size: usize,
-    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    #[cfg_attr(any(target_os = "windows", feature = "baremetal"), allow(dead_code))]
     sync_on_drop: bool,
 }
 
@@ -56,13 +58,13 @@ impl Mmap {
         Self::accessible_reserved(rounded_size, rounded_size, None, MmapType::Private)
     }
 
-    /// Allocates bytes from heap
-    #[cfg(target_os = "zkvm")]
+    /// Allocates bytes from heap; used on platforms without mmap syscall.
+    #[cfg(feature = "baremetal")]
     pub fn accessible_reserved(
         accessible_size: usize,
         mapping_size: usize,
         backing_file: Option<std::path::PathBuf>,
-        _memory_type: MmapType,
+        memory_type: MmapType,
     ) -> Result<Self, String> {
         let page_size = region::page::size();
         assert_le!(accessible_size, mapping_size);
@@ -73,44 +75,53 @@ impl Mmap {
             return Ok(Self::new());
         }
 
-        assert!(backing_file.is_none());
-
-        use std::alloc::{Layout, alloc};
+        if backing_file.is_some() {
+            return Err("baremetal Mmap does not support file-backed mappings".to_string());
+        }
+        if memory_type == MmapType::Shared {
+            return Err("baremetal Mmap does not support shared mappings".to_string());
+        }
 
         // mmap requires alignment to pages, we follow the same behavior
-        let layout = Layout::from_size_align(mapping_size, page_size).unwrap();
-        let ptr = unsafe { alloc(layout) } as *const u8;
+        let layout = Layout::from_size_align(mapping_size, page_size).map_err(|e| e.to_string())?;
+        let ptr = unsafe { alloc(layout) };
+        if ptr.is_null() {
+            return Err(format!(
+                "memory allocation failed: requested {mapping_size} bytes \
+                 (accessible: {accessible_size}, alignment: {page_size})"
+            ));
+        }
 
         if accessible_size < mapping_size {
-            unsafe {
+            if let Err(e) = unsafe {
                 region::protect(
                     ptr.add(accessible_size),
                     mapping_size - accessible_size,
                     region::Protection::NONE,
                 )
+            } {
+                unsafe { dealloc(ptr, layout) };
+                return Err(e.to_string());
             }
-            .map_err(|e| e.to_string())?;
         }
 
-        let mut result = Self {
+        // alloc does not guarantee zeroed memory unlike mmap(MAP_ANONYMOUS).
+        if accessible_size != 0 {
+            unsafe { ptr::write_bytes(ptr, 0, accessible_size) };
+        }
+
+        Ok(Self {
             ptr: ptr as usize,
             total_size: mapping_size,
             accessible_size,
             sync_on_drop: false,
-        };
-
-        if accessible_size != 0 {
-            // Commit the accessible size.
-            result.make_accessible(0, accessible_size)?;
-        }
-
-        Ok(result)
+        })
     }
 
     /// Create a new `Mmap` pointing to `accessible_size` bytes of page-aligned accessible memory,
     /// within a reserved mapping of `mapping_size` bytes. `accessible_size` and `mapping_size`
     /// must be native page-size multiples.
-    #[cfg(all(not(target_os = "zkvm"), not(target_os = "windows")))]
+    #[cfg(all(not(feature = "baremetal"), not(target_os = "windows")))]
     pub fn accessible_reserved(
         mut accessible_size: usize,
         mapping_size: usize,
@@ -232,7 +243,7 @@ impl Mmap {
     /// Create a new `Mmap` pointing to `accessible_size` bytes of page-aligned accessible memory,
     /// within a reserved mapping of `mapping_size` bytes. `accessible_size` and `mapping_size`
     /// must be native page-size multiples.
-    #[cfg(target_os = "windows")]
+    #[cfg(all(not(feature = "baremetal"), target_os = "windows"))]
     pub fn accessible_reserved(
         accessible_size: usize,
         mapping_size: usize,
@@ -298,8 +309,10 @@ impl Mmap {
         })
     }
 
-    /// make_accessible for restricted environment
-    #[cfg(target_os = "zkvm")]
+    /// Make the memory starting at `start` and extending for `len` bytes accessible.
+    /// `start` and `len` must be native page-size multiples and describe a range within
+    /// `self`'s reserved memory.
+    #[cfg(any(feature = "baremetal", not(target_os = "windows")))]
     pub fn make_accessible(&mut self, start: usize, len: usize) -> Result<(), String> {
         let page_size = region::page::size();
         assert_eq!(start & (page_size - 1), 0);
@@ -307,36 +320,23 @@ impl Mmap {
         assert_le!(len, self.total_size);
         assert_le!(start, self.total_size - len);
 
+        let ptr_start = unsafe { (self.ptr as *mut u8).add(start) };
+        unsafe { region::protect(ptr_start, len, region::Protection::READ_WRITE) }
+            .map_err(|e| e.to_string())?;
+
+        // mmap(MAP_ANONYMOUS) returns zeroed pages; heap alloc does not.
+        #[cfg(feature = "baremetal")]
         unsafe {
-            let ptr_start = (self.ptr as *mut u8).add(start);
-            region::protect(ptr_start, len, region::Protection::READ_WRITE)
-                .map_err(|e| e.to_string())?;
-            ptr::write_bytes(ptr_start, 0, len);
-        }
+            ptr::write_bytes(ptr_start, 0, len)
+        };
+
         Ok(())
     }
 
     /// Make the memory starting at `start` and extending for `len` bytes accessible.
     /// `start` and `len` must be native page-size multiples and describe a range within
     /// `self`'s reserved memory.
-    #[cfg(all(not(target_os = "zkvm"), not(target_os = "windows")))]
-    pub fn make_accessible(&mut self, start: usize, len: usize) -> Result<(), String> {
-        let page_size = region::page::size();
-        assert_eq!(start & (page_size - 1), 0);
-        assert_eq!(len & (page_size - 1), 0);
-        assert_le!(len, self.total_size);
-        assert_le!(start, self.total_size - len);
-
-        // Commit the accessible size.
-        let ptr = self.ptr as *const u8;
-        unsafe { region::protect(ptr.add(start), len, region::Protection::READ_WRITE) }
-            .map_err(|e| e.to_string())
-    }
-
-    /// Make the memory starting at `start` and extending for `len` bytes accessible.
-    /// `start` and `len` must be native page-size multiples and describe a range within
-    /// `self`'s reserved memory.
-    #[cfg(target_os = "windows")]
+    #[cfg(all(not(feature = "baremetal"), target_os = "windows"))]
     pub fn make_accessible(&mut self, start: usize, len: usize) -> Result<(), String> {
         use std::ffi::c_void;
         use windows_sys::Win32::System::Memory::{MEM_COMMIT, PAGE_READWRITE, VirtualAlloc};
@@ -440,26 +440,26 @@ impl Mmap {
 }
 
 impl Drop for Mmap {
-    #[cfg(target_os = "zkvm")]
+    #[cfg(feature = "baremetal")]
     fn drop(&mut self) {
         if self.total_size != 0 {
-            unsafe {
+            // Restore the full range before handing back to the allocator.
+            // Some allocators write freelist metadata into freed blocks; a
+            // PROT_NONE tail would cause a segfault inside dealloc.
+            let _ = unsafe {
                 region::protect(
-                    self.ptr as *const u8,
+                    self.ptr as *mut u8,
                     self.total_size,
                     region::Protection::READ_WRITE,
                 )
+            };
+            if let Ok(layout) = Layout::from_size_align(self.total_size, region::page::size()) {
+                unsafe { dealloc(self.ptr as *mut u8, layout) }
             }
-            .expect("restore memory as accessible again");
-
-            use std::alloc::{Layout, dealloc};
-
-            let layout = Layout::from_size_align(self.total_size, region::page::size()).unwrap();
-            unsafe { dealloc(self.ptr as *mut u8, layout) }
         }
     }
 
-    #[cfg(all(not(target_os = "zkvm"), not(target_os = "windows")))]
+    #[cfg(all(not(feature = "baremetal"), not(target_os = "windows")))]
     fn drop(&mut self) {
         if self.total_size != 0 {
             if self.sync_on_drop {
@@ -477,7 +477,7 @@ impl Drop for Mmap {
         }
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(all(not(feature = "baremetal"), target_os = "windows"))]
     fn drop(&mut self) {
         if !self.is_empty() {
             use std::ffi::c_void;
