@@ -33,7 +33,7 @@ mod obj;
 pub use obj::*;
 
 use crate::{AsEngineRef, BackendEngine, Engine, EngineRef};
-#[cfg(feature = "sys")]
+#[cfg(feature = "unsafe-cothread")]
 pub use context::CoroutineStoreGuard;
 pub(crate) use context::*;
 pub(crate) use inner::*;
@@ -156,7 +156,23 @@ impl Store {
     /// # Safety
     /// Exactly one `StorePtrWrapper` derived from this store must be alive on
     /// the suspended coroutine's stack for the duration of the guard.
-    #[cfg(feature = "sys")]
+    #[cfg(feature = "unsafe-cothread")]
+    pub unsafe fn coroutine_store_guard(&mut self) -> CoroutineStoreGuard<'_> {
+        unsafe { CoroutineStoreGuard::new(self.inner.as_mut()) }
+    }
+
+    /// Installs this store's context for the duration of a coroutine resume.
+    /// The guard removes the context when dropped; hold it for exactly the
+    /// duration of the resume() call.
+    ///
+    /// # Panics
+    /// Panics if the store is anywhere on the current thread's context stack
+    /// (active or suspended).
+    ///
+    /// # Safety
+    /// Exactly one `StorePtrWrapper` derived from this store must be alive on
+    /// the suspended coroutine's stack for the duration of the guard.
+    #[cfg(feature = "unsafe-cothread")]
     pub unsafe fn coroutine_store_guard(&mut self) -> CoroutineStoreGuard<'_> {
         unsafe { CoroutineStoreGuard::new(self.inner.as_mut()) }
     }
