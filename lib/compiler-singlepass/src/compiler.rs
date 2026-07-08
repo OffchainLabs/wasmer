@@ -18,7 +18,10 @@ use crate::unwind::{UnwindFrame, create_systemv_cie};
 use enumset::EnumSet;
 #[cfg(feature = "unwind")]
 use gimli::write::{EhFrame, FrameTable, Writer};
-#[cfg(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm"))))]
+#[cfg(all(
+    feature = "rayon",
+    not(any(target_arch = "wasm32", target_os = "zkvm"))
+))]
 use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -372,7 +375,10 @@ impl Compiler for SinglepassCompiler {
         function_body_inputs: PrimaryMap<LocalFunctionIndex, FunctionBodyData<'_>>,
         progress_callback: Option<&CompilationProgressCallback>,
     ) -> Result<Compilation, CompileError> {
-        #[cfg(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm"))))]
+        #[cfg(all(
+            feature = "rayon",
+            not(any(target_arch = "wasm32", target_os = "zkvm"))
+        ))]
         {
             let num_threads = self.config.num_threads.get();
             let pool = rayon::ThreadPoolBuilder::new()
@@ -392,7 +398,10 @@ impl Compiler for SinglepassCompiler {
             })
         }
 
-        #[cfg(not(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm")))))]
+        #[cfg(not(all(
+            feature = "rayon",
+            not(any(target_arch = "wasm32", target_os = "zkvm"))
+        )))]
         {
             self.compile_module_internal(
                 target,
@@ -415,15 +424,27 @@ trait IntoParIterIfRayon {
 }
 
 impl<T: Send> IntoParIterIfRayon for Vec<T> {
-    #[cfg(not(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm")))))]
+    #[cfg(not(all(
+        feature = "rayon",
+        not(any(target_arch = "wasm32", target_os = "zkvm"))
+    )))]
     type Output = std::vec::IntoIter<T>;
-    #[cfg(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm"))))]
+    #[cfg(all(
+        feature = "rayon",
+        not(any(target_arch = "wasm32", target_os = "zkvm"))
+    ))]
     type Output = rayon::vec::IntoIter<T>;
 
     fn into_par_iter_if_rayon(self) -> Self::Output {
-        #[cfg(not(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm")))))]
+        #[cfg(not(all(
+            feature = "rayon",
+            not(any(target_arch = "wasm32", target_os = "zkvm"))
+        )))]
         return self.into_iter();
-        #[cfg(all(feature = "rayon", not(any(target_arch = "wasm32", target_os = "zkvm"))))]
+        #[cfg(all(
+            feature = "rayon",
+            not(any(target_arch = "wasm32", target_os = "zkvm"))
+        ))]
         return self.into_par_iter();
     }
 }
