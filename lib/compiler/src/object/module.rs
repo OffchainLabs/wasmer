@@ -8,6 +8,8 @@ use crate::{
         symbols::{ModuleMetadata, Symbol, SymbolRegistry},
     },
 };
+#[cfg(not(feature = "sp1"))]
+use object::FileFlags;
 use object::{
     RelocationEncoding, RelocationFlags, RelocationKind, SectionKind, SymbolFlags,
     SymbolKind, SymbolScope, elf, macho,
@@ -67,14 +69,17 @@ pub fn get_object_for_target(triple: &Triple) -> Result<Object<'static>, ObjectE
         Endianness::Big => object::Endianness::Big,
     };
 
-    let object = Object::new(obj_binary_format, obj_architecture, obj_endianness);
+    #[cfg_attr(feature = "sp1", allow(unused_mut))]
+    let mut object = Object::new(obj_binary_format, obj_architecture, obj_endianness);
 
-    // We intentionally leave the ELF `e_flags` at their default (0), i.e.
-    // EF_RISCV_FLOAT_ABI_SOFT, for RISC-V objects. wasmer only emits RISC-V for the
-    // SP1 zkVM guest (rv[32|64]im, `+m` only), so stamping EF_RISCV_FLOAT_ABI_DOUBLE
-    // would mismark the object as hard-double-float, inconsistent with the soft-float
-    // `+m` code we generate (see the matching lack of `set_abi("lp64d")` in
-    // compiler-llvm's config.rs).
+    #[cfg(not(feature = "sp1"))]
+    if let Architecture::Riscv64(_) = triple.architecture {
+        object.flags = FileFlags::Elf {
+            e_flags: elf::EF_RISCV_FLOAT_ABI_DOUBLE,
+            os_abi: 2,
+            abi_version: 0,
+        };
+    }
 
     Ok(object)
 }

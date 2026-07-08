@@ -321,7 +321,8 @@ impl LLVM {
 
         let target_triple = self.target_triple(target);
         let llvm_target = InkwellTarget::from_triple(&target_triple).unwrap();
-        let llvm_target_machine_options = TargetMachineOptions::new()
+        #[cfg_attr(feature = "sp1", allow(unused_mut))]
+        let mut llvm_target_machine_options = TargetMachineOptions::new()
             .set_cpu(match triple.architecture {
                 Architecture::Riscv64(_) => "generic-rv64",
                 Architecture::Riscv32(_) => "generic-rv32",
@@ -329,9 +330,12 @@ impl LLVM {
                 _ => "generic",
             })
             .set_features(match triple.architecture {
-                // Our RISC-V experiment only uses rv[32|64]im. Floating point, compressed
-                // instruction, atomic operations are not supported.
+                // With the `sp1` feature, wasmer only emits RISC-V for the SP1 zkVM guest,
+                // which is rv[32|64]im (base + M multiply) with no atomics/compressed/float.
+                #[cfg(feature = "sp1")]
                 Architecture::Riscv64(_) | Architecture::Riscv32(_) => "+m",
+                #[cfg(not(feature = "sp1"))]
+                Architecture::Riscv64(_) | Architecture::Riscv32(_) => "+m,+a,+c,+d,+f",
                 Architecture::LoongArch64 => "+f,+d",
                 _ => &llvm_cpu_features,
             })
@@ -347,8 +351,12 @@ impl LLVM {
                 }
                 _ => self.code_model(self.target_binary_format(target)),
             });
-        // No `set_abi("lp64d")` for RISC-V: the `lp64d` hard-float ABI requires the `d`
-        // extension, which the zkVM guest (rv[32|64]im, `+m` only) does not implement.
+        // The `lp64d` hard-float ABI requires the `d` extension, which the SP1 zkVM guest
+        // (rv[32|64]im, `+m` only) lacks.
+        #[cfg(not(feature = "sp1"))]
+        if let Architecture::Riscv64(_) = triple.architecture {
+            llvm_target_machine_options = llvm_target_machine_options.set_abi("lp64d");
+        }
         let target_machine = llvm_target
             .create_target_machine_from_options(&target_triple, llvm_target_machine_options)
             .unwrap();

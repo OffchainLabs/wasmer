@@ -150,6 +150,9 @@ compiler = [
 singlepass = ["compiler", "wasmer-compiler-singlepass"]
 cranelift = ["compiler", "wasmer-compiler-cranelift"]
 llvm = ["compiler", "wasmer-compiler-llvm"]
+# Adapt code/object emission for the SP1 zkVM guest (rv[32|64]im, soft-float).
+# Weakly forwards to whichever compiler backends are enabled; a no-op otherwise.
+sp1 = ["wasmer-compiler?/sp1", "wasmer-compiler-llvm?/sp1"]
 
 # --- Enable the WAMR backend and use it as default backend.
 wamr-default = ["wamr", "wat"]

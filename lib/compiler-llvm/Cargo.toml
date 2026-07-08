@@ -48,6 +48,8 @@ rustc_version.workspace = true
 
 [features]
 test = []
+# Adapt LLVM RISC-V codegen for the SP1 zkVM guest (rv[32|64]im, soft-float).
+sp1 = ["wasmer-compiler/sp1"]
 
 [package.metadata.docs.rs]
 rustc-args = ["--cfg", "docsrs"]
