@@ -331,8 +331,7 @@ impl LLVM {
             .set_features(match triple.architecture {
                 // Our RISC-V experiment only uses rv[32|64]im. Floating point, compressed
                 // instruction, atomic operations are not supported.
-                Architecture::Riscv64(_) => "+m",
-                Architecture::Riscv32(_) => "+m",
+                Architecture::Riscv64(_) | Architecture::Riscv32(_) => "+m",
                 Architecture::LoongArch64 => "+f,+d",
                 _ => &llvm_cpu_features,
             })
@@ -348,9 +347,8 @@ impl LLVM {
                 }
                 _ => self.code_model(self.target_binary_format(target)),
             });
-        // if let Architecture::Riscv64(_) = triple.architecture {
-        //     llvm_target_machine_options = llvm_target_machine_options.set_abi("lp64d");
-        // }
+        // No `set_abi("lp64d")` for RISC-V: the `lp64d` hard-float ABI requires the `d`
+        // extension, which the zkVM guest (rv[32|64]im, `+m` only) does not implement.
         let target_machine = llvm_target
             .create_target_machine_from_options(&target_triple, llvm_target_machine_options)
             .unwrap();
