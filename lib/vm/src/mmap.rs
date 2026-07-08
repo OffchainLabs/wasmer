@@ -7,6 +7,7 @@
 use more_asserts::assert_le;
 #[cfg(feature = "baremetal")]
 use std::alloc::{Layout, alloc, dealloc};
+#[cfg(not(feature = "baremetal"))]
 use std::io;
 use std::ptr;
 use std::slice;
