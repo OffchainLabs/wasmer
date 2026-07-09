@@ -321,6 +321,7 @@ impl LLVM {
 
         let target_triple = self.target_triple(target);
         let llvm_target = InkwellTarget::from_triple(&target_triple).unwrap();
+        #[cfg_attr(feature = "sp1", allow(unused_mut))]
         let mut llvm_target_machine_options = TargetMachineOptions::new()
             .set_cpu(match triple.architecture {
                 Architecture::Riscv64(_) => "generic-rv64",
@@ -329,8 +330,12 @@ impl LLVM {
                 _ => "generic",
             })
             .set_features(match triple.architecture {
-                Architecture::Riscv64(_) => "+m,+a,+c,+d,+f",
-                Architecture::Riscv32(_) => "+m,+a,+c,+d,+f",
+                // With the `sp1` feature, wasmer only emits RISC-V for the SP1 zkVM guest,
+                // which is rv[32|64]im (base + M multiply) with no atomics/compressed/float.
+                #[cfg(feature = "sp1")]
+                Architecture::Riscv64(_) | Architecture::Riscv32(_) => "+m",
+                #[cfg(not(feature = "sp1"))]
+                Architecture::Riscv64(_) | Architecture::Riscv32(_) => "+m,+a,+c,+d,+f",
                 Architecture::LoongArch64 => "+f,+d",
                 _ => &llvm_cpu_features,
             })
@@ -346,6 +351,9 @@ impl LLVM {
                 }
                 _ => self.code_model(self.target_binary_format(target)),
             });
+        // The `lp64d` hard-float ABI requires the `d` extension, which the SP1 zkVM guest
+        // (rv[32|64]im, `+m` only) lacks.
+        #[cfg(not(feature = "sp1"))]
         if let Architecture::Riscv64(_) = triple.architecture {
             llvm_target_machine_options = llvm_target_machine_options.set_abi("lp64d");
         }

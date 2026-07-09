@@ -77,6 +77,8 @@ enable-serde = ["serde", "serde_bytes", "wasmer-types/enable-serde"]
 artifact-size = ["dep:loupe"]
 # Signal-free trap-handler backend; see wasmer-vm's baremetal feature for details.
 baremetal = ["wasmer-vm/baremetal"]
+# Adapt code/object emission for the SP1 zkVM guest (rv[32|64]im, soft-float).
+sp1 = []
 
 [badges]
 maintenance = { status = "experimental" }

@@ -8,8 +8,10 @@ use crate::{
         symbols::{ModuleMetadata, Symbol, SymbolRegistry},
     },
 };
+#[cfg(not(feature = "sp1"))]
+use object::FileFlags;
 use object::{
-    FileFlags, RelocationEncoding, RelocationFlags, RelocationKind, SectionKind, SymbolFlags,
+    RelocationEncoding, RelocationFlags, RelocationKind, SectionKind, SymbolFlags,
     SymbolKind, SymbolScope, elf, macho,
     write::{
         Object, Relocation, StandardSection, StandardSegment, Symbol as ObjSymbol, SymbolId,
@@ -67,8 +69,10 @@ pub fn get_object_for_target(triple: &Triple) -> Result<Object<'static>, ObjectE
         Endianness::Big => object::Endianness::Big,
     };
 
+    #[cfg_attr(feature = "sp1", allow(unused_mut))]
     let mut object = Object::new(obj_binary_format, obj_architecture, obj_endianness);
 
+    #[cfg(not(feature = "sp1"))]
     if let Architecture::Riscv64(_) = triple.architecture {
         object.flags = FileFlags::Elf {
             e_flags: elf::EF_RISCV_FLOAT_ABI_DOUBLE,
