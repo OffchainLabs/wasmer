@@ -147,6 +147,7 @@ impl SinglepassCompiler {
                     &module.signatures[module.functions[i]],
                     target,
                     calling_convention,
+                    progress_callback,
                 )
             })
             .collect::<Result<Vec<_>, _>>()?
@@ -189,6 +190,7 @@ impl SinglepassCompiler {
                             &locals,
                             machine,
                             calling_convention,
+                            progress_callback,
                         )?;
                         while generator.has_control_frames() {
                             generator.set_srcloc(reader.original_position() as u32);
@@ -210,6 +212,7 @@ impl SinglepassCompiler {
                             &locals,
                             machine,
                             calling_convention,
+                            progress_callback,
                         )?;
                         while generator.has_control_frames() {
                             generator.set_srcloc(reader.original_position() as u32);
@@ -231,6 +234,7 @@ impl SinglepassCompiler {
                             &locals,
                             machine,
                             calling_convention,
+                            progress_callback,
                         )?;
                         while generator.has_control_frames() {
                             generator.set_srcloc(reader.original_position() as u32);
@@ -260,7 +264,8 @@ impl SinglepassCompiler {
             .collect::<Vec<_>>()
             .into_par_iter_if_rayon()
             .map(|func_type| -> Result<FunctionBody, CompileError> {
-                let body = gen_std_trampoline(func_type, target, calling_convention)?;
+                let body =
+                    gen_std_trampoline(func_type, target, calling_convention, progress_callback)?;
                 if let Some(callbacks) = self.config.callbacks.as_ref() {
                     callbacks.obj_memory_buffer(
                         &CompiledKind::FunctionCallTrampoline(func_type.clone()),
@@ -295,6 +300,7 @@ impl SinglepassCompiler {
                     &func_type,
                     target,
                     calling_convention,
+                    progress_callback,
                 )?;
                 if let Some(callbacks) = self.config.callbacks.as_ref() {
                     callbacks.obj_memory_buffer(
@@ -334,6 +340,9 @@ impl SinglepassCompiler {
             eh_frame.write(&[0, 0, 0, 0]).unwrap(); // Write a 0 length at the end of the table.
 
             let eh_frame_section = eh_frame.0.into_section();
+            if let Some(progress_callback) = progress_callback.as_ref() {
+                progress_callback.reserve_size(eh_frame_section.bytes.len())?;
+            }
             custom_sections.push(eh_frame_section);
             unwind_info.eh_frame = Some(SectionIndex::new(custom_sections.len() - 1))
         };

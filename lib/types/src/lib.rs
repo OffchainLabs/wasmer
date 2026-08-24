@@ -37,15 +37,15 @@ pub mod lib {
     #[cfg(feature = "core")]
     pub mod std {
         pub use alloc::{borrow, boxed, format, iter, rc, slice, string, vec};
-        pub use core::{any, cell, cmp, convert, fmt, hash, marker, mem, ops, ptr, sync};
+        pub use core::{any, cell, cmp, convert, fmt, hash, marker, mem, num, ops, ptr, sync};
     }
 
     /// Custom `std` module.
     #[cfg(feature = "std")]
     pub mod std {
         pub use std::{
-            any, borrow, boxed, cell, cmp, convert, fmt, format, hash, iter, marker, mem, ops, ptr,
-            rc, slice, string, sync, vec,
+            any, borrow, boxed, cell, cmp, convert, fmt, format, hash, iter, marker, mem, num, ops,
+            ptr, rc, slice, string, sync, vec,
         };
     }
 }
