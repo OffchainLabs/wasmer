@@ -111,8 +111,11 @@ pub trait Tunables {
         table_styles: &PrimaryMap<TableIndex, TableStyle>,
         table_definition_locations: &[NonNull<VMTableDefinition>],
     ) -> Result<PrimaryMap<LocalTableIndex, InternalStoreHandle<VMTable>>, LinkError> {
+        const STYLUS_TABLE_MAX_ELEMENTS: u32 = 4096;
+
         unsafe {
             let num_imports = module.num_imported_tables;
+            let is_stylus = context.stylus_version() > 0;
             let mut tables: PrimaryMap<LocalTableIndex, _> =
                 PrimaryMap::with_capacity(module.tables.len() - num_imports);
             for (index, tdl) in table_definition_locations
@@ -122,11 +125,18 @@ pub trait Tunables {
                 .skip(num_imports)
             {
                 let ti = TableIndex::new(index);
-                let ty = &module.tables[ti];
+                let mut ty = module.tables[ti];
+                if is_stylus
+                    && let Some(max) = ty.maximum
+                    && max > STYLUS_TABLE_MAX_ELEMENTS
+                    && ty.minimum <= STYLUS_TABLE_MAX_ELEMENTS
+                {
+                    ty.maximum = Some(STYLUS_TABLE_MAX_ELEMENTS);
+                }
                 let style = &table_styles[ti];
                 tables.push(InternalStoreHandle::new(
                     context,
-                    self.create_vm_table(ty, style, *tdl)
+                    self.create_vm_table(&ty, style, *tdl)
                         .map_err(LinkError::Resource)?,
                 ));
             }
