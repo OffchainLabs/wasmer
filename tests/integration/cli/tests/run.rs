@@ -694,6 +694,11 @@ fn wasi_runner_on_disk_with_env_vars() {
 /// See https://github.com/wasmerio/wasmer/issues/3794
 #[test]
 #[cfg_attr(feature = "wasmi", ignore = "wasmi currently does not support threads")]
+#[cfg_attr(
+    target_os = "windows",
+    ignore = "broken on Windows since at least 2026-07: bash's exec of coreutils binaries \
+              fails compile validation with 'exceptions proposal not enabled'"
+)]
 fn issue_3794_unable_to_mount_relative_paths() {
     let temp = TempDir::new().unwrap();
     std::fs::write(temp.path().join("message.txt"), b"Hello, World!").unwrap();
@@ -715,6 +720,11 @@ fn issue_3794_unable_to_mount_relative_paths() {
 #[cfg_attr(
     feature = "wamr",
     ignore = "FIXME(xdoardo): Bash is currently not working in wamr"
+)]
+#[cfg_attr(
+    target_os = "windows",
+    ignore = "broken on Windows since at least 2026-07: bash's exec of coreutils binaries \
+              fails compile validation with 'exceptions proposal not enabled'"
 )]
 fn merged_filesystem_contains_all_files() {
     let assert = Command::new(get_wasmer_path())
