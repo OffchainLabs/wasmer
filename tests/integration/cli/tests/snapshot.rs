@@ -1000,7 +1000,10 @@ fn test_snapshot_dash_python() {
         .with_name(function!())
         .use_coreutils()
         .include_static_package("syrusakbary/python@0.1.0", WEBC_PYTHON)
-        .stdin_str("wasmer run syrusakbary/python -- -c 'print(10)'")
+        // Exact pin (`=`): an unversioned name resolves to the newest registry
+        // version, and python builds newer than 3.13.5 (3.13.15+) target a newer
+        // WASIX ABI (proc_exec4) that this branch does not implement.
+        .stdin_str("wasmer run syrusakbary/python@=3.13.5 -- -c 'print(10)'")
         .run_wasm(include_bytes!("./wasm/dash.wasm"));
     assert_json_snapshot!(snapshot);
 }
@@ -1091,7 +1094,10 @@ fn test_snapshot_bash_python() {
         .with_name(function!())
         .use_coreutils()
         .include_static_package("syrusakbary/python@0.1.0", WEBC_PYTHON)
-        .stdin_str("wasmer run syrusakbary/python -- -c 'print(10)'\n")
+        // Exact pin (`=`): an unversioned name resolves to the newest registry
+        // version, and python builds newer than 3.13.5 (3.13.15+) target a newer
+        // WASIX ABI (proc_exec4) that this branch does not implement.
+        .stdin_str("wasmer run syrusakbary/python@=3.13.5 -- -c 'print(10)'\n")
         .run_wasm(include_bytes!("./wasm/bash.wasm"));
     assert_json_snapshot!(snapshot);
 }
