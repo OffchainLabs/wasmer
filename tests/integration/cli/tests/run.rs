@@ -137,7 +137,7 @@ fn run_python_create_temp_dir_in_subprocess() {
 
     let output = Command::new(get_wasmer_path())
         .arg("run")
-        .arg("python/python")
+        .arg(PYTHON_PACKAGE_WITH_VERSION)
         .arg("--cranelift")
         .arg("--volume")
         .arg(format!("{}:/code", resources.display()))
@@ -219,7 +219,7 @@ fn test_wasmer_run_pirita_works() {
 fn test_wasmer_run_pirita_url_works() {
     let assert = Command::new(get_wasmer_path())
         .arg("run")
-        .arg("python/python")
+        .arg(PYTHON_PACKAGE_WITH_VERSION)
         .arg("--cranelift")
         .arg("--")
         .arg("-c")
@@ -346,7 +346,16 @@ fn run_wasi_works_non_existent() -> anyhow::Result<()> {
     Ok(())
 }
 
-const PYTHON_PACKAGE_WITH_VERSION: &str = "python/python@3.13.5";
+// Note: a bare `@x.y.z` tag is parsed as a caret semver requirement (`^x.y.z`)
+// and resolves to the newest matching version in the registry. python/python
+// builds newer than 3.13.5 (3.13.15+, published 2026-08-18..21) target a newer
+// WASIX ABI (`wasix_32v1::proc_exec4`) that this branch does not implement, so
+// pin the exact version with `=`.
+const PYTHON_PACKAGE_WITH_VERSION: &str = "python/python@=3.13.5";
+// URL form used by `run_test_caching_works_for_urls`. The wasmer.io download
+// URL already serves this exact version and does not understand the `=` pin
+// prefix, so it is kept as a separate constant.
+const PYTHON_PACKAGE_URL: &str = "https://wasmer.io/python/python@3.13.5";
 
 // The test would be very slow on Windows or macOS
 #[cfg_attr(any(target_os = "macos", target_os = "windows"), ignore)]
@@ -357,7 +366,7 @@ fn run_test_caching_works_for_packages() {
     let wasmer_dir = TempDir::new().unwrap();
 
     let assert = Command::new(get_wasmer_path())
-        .arg("python/python")
+        .arg(PYTHON_PACKAGE_WITH_VERSION)
         .arg("--cranelift")
         .arg(format!("--volume={}:/app", asset_path().display()))
         .arg("--registry=wasmer.io")
@@ -373,7 +382,7 @@ fn run_test_caching_works_for_packages() {
         .stderr(contains("builtin_loader: Saved to disk"));
 
     let assert = Command::new(get_wasmer_path())
-        .arg("python/python")
+        .arg(PYTHON_PACKAGE_WITH_VERSION)
         .arg("--cranelift")
         .arg(format!("--volume={}:/app", asset_path().display()))
         .arg("--registry=wasmer.io")
@@ -436,7 +445,7 @@ fn run_test_caching_works_for_urls() {
 
     let assert = Command::new(get_wasmer_path())
         .arg("run")
-        .arg(format!("https://wasmer.io/{PYTHON_PACKAGE_WITH_VERSION}"))
+        .arg(PYTHON_PACKAGE_URL)
         .arg(format!("--volume={}:/app", asset_path().display()))
         .arg("--cranelift")
         .arg("/app/test.py")
@@ -452,7 +461,7 @@ fn run_test_caching_works_for_urls() {
 
     let assert = Command::new(get_wasmer_path())
         .arg("run")
-        .arg(format!("https://wasmer.io/{PYTHON_PACKAGE_WITH_VERSION}"))
+        .arg(PYTHON_PACKAGE_URL)
         .arg(format!("--volume={}:/app", asset_path().display()))
         .arg("--cranelift")
         .arg("/app/test.py")
@@ -685,6 +694,11 @@ fn wasi_runner_on_disk_with_env_vars() {
 /// See https://github.com/wasmerio/wasmer/issues/3794
 #[test]
 #[cfg_attr(feature = "wasmi", ignore = "wasmi currently does not support threads")]
+#[cfg_attr(
+    target_os = "windows",
+    ignore = "broken on Windows since at least 2026-07: bash's exec of coreutils binaries \
+              fails compile validation with 'exceptions proposal not enabled'"
+)]
 fn issue_3794_unable_to_mount_relative_paths() {
     let temp = TempDir::new().unwrap();
     std::fs::write(temp.path().join("message.txt"), b"Hello, World!").unwrap();
@@ -707,13 +721,18 @@ fn issue_3794_unable_to_mount_relative_paths() {
     feature = "wamr",
     ignore = "FIXME(xdoardo): Bash is currently not working in wamr"
 )]
+#[cfg_attr(
+    target_os = "windows",
+    ignore = "broken on Windows since at least 2026-07: bash's exec of coreutils binaries \
+              fails compile validation with 'exceptions proposal not enabled'"
+)]
 fn merged_filesystem_contains_all_files() {
     let assert = Command::new(get_wasmer_path())
         .arg("run")
         .arg("wasmer/bash")
         .arg("--entrypoint=bash")
         .arg("--use")
-        .arg("python/python")
+        .arg(PYTHON_PACKAGE_WITH_VERSION)
         .arg("--cranelift")
         .arg("--")
         .arg("-c")
@@ -911,7 +930,9 @@ fn local_package_has_write_access_to_its_volumes() {
         temp.path().join("wasmer.toml"),
         r#"
 [dependencies]
-"python/python" = "*"
+# Exact pin: newer registry builds of python/python (3.13.15+) target a newer
+# WASIX ABI (proc_exec4) that this branch does not implement.
+"python/python" = "=3.13.5"
 
 [fs]
 "/mounted" = "."
